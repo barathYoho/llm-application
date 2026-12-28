@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gemini Streaming Chat</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #output {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Gemini Streaming Chat</h2>
+
+    <p>Enter your question:</p>
+
+    <textarea id="message" placeholder="Ask something..."></textarea>
+
+    <button onclick="sendMessage()">Send Message</button>
+
+    <div id="output">Your response will appear here...</div>
+
+</div>
+
+<script>
+
+async function sendMessage() {
+
+    const message = document.getElementById("message").value;
+    const output = document.getElementById("output");
+
+    if (!message.trim()) {
+        output.textContent = "Please enter a message.";
+        return;
+    }
+
+    output.textContent = "";
+
+    try {
+
+        const response = await fetch("/chat/stream", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        if (!response.ok || !response.body) {
+            throw new Error("Unable to connect to the server.");
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        let buffer = "";
+
+        while (true) {
+
+            const { value, done } = await reader.read();
+
+            if (done) {
+                break;
+            }
+
+            buffer += decoder.decode(value, { stream: true });
+
+            const events = buffer.split("\n\n");
+            buffer = events.pop();
+
+            for (const event of events) {
+
+                if (event.startsWith("data: ")) {
+
+                    const data = event.slice(6);
+
+                    if (data === "[DONE]") {
+                        output.textContent += "\n\n[Response completed]";
+                        return;
+                    }
+
+                    const result = JSON.parse(data);
+
+                    if (result.text) {
+                        output.textContent += result.text;
+                    }
+
+                    if (result.error) {
+                        output.textContent += "\n" + result.error;
+                    }
+                }
+            }
+        }
+
+    } catch (error) {
+
+        output.textContent += "\nError: " + error.message;
+
+    }
+}
+
+</script>
+
+</body>
+</html>
