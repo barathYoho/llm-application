@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+google-genai
+python-dotenv
+aiosqlite
+httpx
+pytest
+pytest-asyncio

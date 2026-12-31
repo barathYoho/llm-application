@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task 14 CORS Test</title>
+</head>
+<body>
+    <h2>Task 14 CORS Test</h2>
+
+    <button onclick="testAPI()">Test API</button>
+
+    <p id="result"></p>
+
+    <script>
+        async function testAPI() {
+            const result = document.getElementById("result");
+
+            try {
+                const response = await fetch("http://localhost:8000/");
+
+                const data = await response.json();
+
+                result.innerText = JSON.stringify(data);
+
+            } catch (error) {
+                result.innerText = "Browser CORS error: " + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
